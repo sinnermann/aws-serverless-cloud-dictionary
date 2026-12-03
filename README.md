@@ -1,10 +1,15 @@
-# ☁️ AWS Serverless Cloud Dictionary
+# ☁️ AWS Serverless Cloud Dictionary (AWS Console Edition)
 
-A full-stack, 100% serverless cloud dictionary web application engineered and deployed **two ways**—via **modular Terraform Infrastructure as Code (IaC)** and a **step-by-step AWS Management Console build**—running completely within the **AWS Free Tier**.
+![AWS](https://shields.io)
+![React](https://shields.io)
+![Python](https://shields.io)
+![Cost](https://shields.io)
+
+A full-stack, 100% serverless cloud dictionary web application built step-by-step in the **AWS Management Console**—integrating **AWS Amplify**, **Amazon API Gateway**, **AWS Lambda (Python 3.12)**, **AWS IAM**, and **Amazon DynamoDB**—engineered to run completely within the **AWS Free Tier**.
 
 ![Live AWS Cloud Dictionary UI](images/results.png)
 
-> 📖 **Looking for the complete visual guide?** Check out **[WALKTHROUGH.md](WALKTHROUGH.md)** for the full step-by-step AWS Management Console build with every screenshot from setup to production.
+> 📖 **Follow the Full Visual Guide:** Open **[WALKTHROUGH.md](WALKTHROUGH.md)** for the complete, screenshot-by-screenshot instructions covering all 4 phases of the AWS Console setup.
 
 ---
 
@@ -37,99 +42,50 @@ A full-stack, 100% serverless cloud dictionary web application engineered and de
 
 ### Core AWS Services & Free Tier Optimization
 
-| Service                | Role in Architecture                                                        | Free Tier Configuration                                     |
-| :--------------------- | :-------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| **AWS Amplify**        | Automated CI/CD & HTTPS hosting for the React monorepo (`frontend/`)        | Covered under Amplify Free Tier build & hosting limits      |
-| **Amazon API Gateway** | Exposes a public `GET /get-definition` HTTP API with CORS headers           | HTTP API protocol (1M free calls/month)                     |
-| **AWS Lambda**         | Serverless Python 3.12 backend (`FetchDefinitionFunction`)                  | Always Free (1M requests & 400k GB-sec/month)               |
-| **Amazon DynamoDB**    | NoSQL key-value store (`CloudDictionary`, partition key: `term`)            | Always Free (`PROVISIONED` 5 RCU / 5 WCU, auto-scaling off) |
-| **AWS IAM**            | Execution role with least-privilege DynamoDB read & CloudWatch log policies | Always Free                                                 |
+| Service                | Role in Architecture                                                    | Free Tier Configuration                                     |
+| :--------------------- | :---------------------------------------------------------------------- | :---------------------------------------------------------- |
+| **AWS Amplify**        | Automated CI/CD & HTTPS hosting for the React frontend (`frontend/`)    | Covered under Amplify Free Tier build & hosting limits      |
+| **Amazon API Gateway** | Exposes a public `GET /get-definition` HTTP API with CORS enabled       | HTTP API protocol (1M free calls/month)                     |
+| **AWS Lambda**         | Serverless Python 3.12 backend (`FetchDefinitionFunction`)              | Always Free (1M requests & 400k GB-sec/month)               |
+| **Amazon DynamoDB**    | NoSQL key-value store (`CloudDictionary`, partition key: `term`)        | Always Free (`PROVISIONED` 5 RCU / 5 WCU, auto-scaling off) |
+| **AWS IAM**            | Execution role with `AmazonDynamoDBReadOnlyAccess` & CloudWatch logging | Always Free                                                 |
 
 ---
 
 ## 📂 Repository Structure
 
 ```text
-aws-serverless-cloud-dictionary/
-├── terraform/                 # Path A: Modular Infrastructure as Code (IaC)
-│   ├── providers.tf           # Terraform & AWS provider configuration
-│   ├── variables.tf           # Configurable region & DynamoDB table name
-│   ├── dynamodb.tf            # DynamoDB table & declarative seed items
-│   ├── iam.tf                 # Lambda execution role & least-privilege policies
-│   ├── lambda.tf              # ZIP archive packaging & Lambda function
-│   ├── apigateway.tf          # HTTP API, routes, CORS & Lambda invoke permissions
-│   ├── outputs.tf             # Prints live API Gateway endpoint URL
-│   ├── lambda_function.py     # Python 3.12 backend handler
-│   └── dataset.json           # Sample JSON dataset for CLI batch writes
-├── frontend/                  # Path B & UI: Dark-mode React + Vite SPA
-│   ├── src/
-│   │   ├── App.jsx            # Search bar, quick-select cards, copy & history
-│   │   ├── index.css          # Custom dark-mode styling & keyframe animations
-│   │   └── main.jsx           # React entry point
-│   ├── index.html
-│   └── package.json
-├── images/                    # Full AWS Console walkthrough screenshots
-├── README.md                  # Project overview, setup & troubleshooting
-├── WALKTHROUGH.md             # Step-by-step AWS Console guide with all images
-└── .gitignore
+.
+├── images/            # Step-by-step AWS Console screenshots (30 images)
+├── README.md          # Project overview, architecture & troubleshooting
+└── WALKTHROUGH.md     # Complete illustrated AWS Management Console guide
 ```
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Implementation Overview (4 Phases)
 
-### Path A: Automated Infrastructure with Terraform
+1. **Amazon DynamoDB:** Created the `CloudDictionary` table (`term` String partition key) using **Customize settings → Provisioned (5 RCU / 5 WCU, Auto Scaling Off)** and populated `ec2`, `s3`, and `lambda` definitions via JSON view.
+2. **AWS Lambda & IAM:** Created `FetchDefinitionFunction` (Python 3.12), configured the `TABLE_NAME=CloudDictionary` environment variable, attached `AmazonDynamoDBReadOnlyAccess` to the IAM execution role, and verified lookups via a `TestEC2` test event.
+3. **Amazon API Gateway:** Built an **HTTP API** (`CloudDictionaryAPI`), routed `GET /get-definition` to Lambda, configured **CORS**, and verified the live Invoke URL in the browser.
+4. **AWS Amplify:** Connected the GitHub repository (`frontend` monorepo root), injected `VITE_API_URL` as a build environment variable, and deployed the production web app.
 
-```bash
-# 1. Deploy AWS backend infrastructure
-cd terraform
-terraform init
-terraform apply -auto-approve
-
-# 2. Capture the live API endpoint & run the React frontend locally
-cd ../frontend
-npm install
-echo "VITE_API_URL=\$(terraform -chdir=../terraform output -raw api_endpoint)" > .env
-npm run dev
-```
-
-To tear down all Terraform-provisioned resources:
-
-```bash
-cd ../terraform
-terraform destroy -auto-approve
-```
-
-### Path B: Manual AWS Management Console Deployment
-
-Follow the complete illustrated step-by-step guide in **[WALKTHROUGH.md](WALKTHROUGH.md)** to provision DynamoDB, Lambda, IAM, API Gateway, and AWS Amplify manually through the AWS Console.
+_(See **[WALKTHROUGH.md](WALKTHROUGH.md)** for the full visual walkthrough of every step)._
 
 ---
 
-## 🛠️ Problems Encountered & Engineering Fixes
+## 🛠️ Troubleshooting & Lessons Learned
 
-During development and deployment across Windows (PowerShell), Terraform, and the AWS Console, the following real-world issues were identified and resolved:
+During the AWS Management Console build and live deployment, the following real-world configuration issues were identified and resolved:
 
 1. **Browser CORS Preflight Blocking Live Amplify Requests (`Unable to reach the API Gateway endpoint`)**
-   - _Problem:_ After deploying the React app on AWS Amplify, searching for terms failed in the browser even though direct API URL tests succeeded. API Gateway showed `"No Origins are allowed"` because wildcard `*` values must be explicitly registered via the **Add** button before saving.
-   - _Fix:_ Added `*` to both **Access-Control-Allow-Origin** and **Access-Control-Allow-Headers**, enabled `GET` and `OPTIONS` methods, and saved the CORS configuration.
+   - _Problem:_ After deploying the React app on AWS Amplify, searching for terms failed in the browser even though testing the API Gateway URL directly returned JSON. API Gateway showed `"No Origins are allowed"` because wildcard `*` values must be explicitly added to the list before saving.
+   - _Fix:_ Typed `*` into both **Access-Control-Allow-Origin** and **Access-Control-Allow-Headers**, clicked **Add** on each field, enabled `GET` and `OPTIONS` methods, and saved the CORS configuration.
 
-2. **IAM Trust Policy Domain Corruption (`MalformedPolicyDocument: Invalid principal in policy`)**
-   - _Problem:_ Copying raw `.amazonaws.com` service principals through web interfaces stripped the `lambda.` prefix (`"://amazonaws.com"`), causing AWS IAM to reject `iam:CreateRole` with HTTP `400`.
-   - _Fix:_ Constructed service principals dynamically in Terraform using `join(".", ["lambda", "amazonaws", "com"])` and `join(".", ["apigateway", "amazonaws", "com"])`.
+2. **API Gateway Root URL Returning `{"message": "Not Found"}`**
+   - _Problem:_ Visiting the base Invoke URL copied from the `$default` stage returned `Not Found` because no root `/` route was configured.
+   - _Fix:_ Appended the configured route and query string (`/get-definition?term=ec2`) to the Invoke URL.
 
-3. **PowerShell Script Execution Policy Blocking `npm` (`PSSecurityException: UnauthorizedAccess`)**
-   - _Problem:_ Windows blocked `npm.ps1` by default under the `Restricted` execution policy when scaffolding the Vite React project.
-   - _Fix:_ Enabled local script execution safely for the current user via `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`.
-
-4. **UTF-8 BOM Breaking Vite Environment Variables on Windows**
-   - _Problem:_ PowerShell's `Out-File -Encoding utf8` prepended a hidden Byte Order Mark (BOM) to `.env`, preventing Vite from reading `import.meta.env.VITE_API_URL` (`undefined`).
-   - _Fix:_ Generated clean, BOM-free UTF-8 `.env` files using `[System.IO.File]::WriteAllText("$PWD\.env", "VITE_API_URL=$url")`.
-
-5. **Seeding DynamoDB Without AWS CLI Installed Locally**
-   - _Problem:_ Running `aws dynamodb batch-write-item` failed on a workstation without the AWS CLI configured in `PATH`.
-   - _Fix:_ Added declarative `aws_dynamodb_table_item` resources in `terraform/dynamodb.tf` so sample records (`ec2`, `s3`, `lambda`) are automatically created and destroyed alongside the table.
-
-6. **Vite Starter CSS Overriding Custom Layout**
-   - _Problem:_ Vite's default `index.css` forced centered flex alignment and tight `h1` line-height, causing heading text collisions.
-   - _Fix:_ Replaced the starter stylesheet with a clean CSS reset and engineered a dark-mode UI featuring `/` keyboard search focus, popular service quick-cards, one-click definition copying, and session lookup history.
+3. **AWS Amplify Monorepo & Build-Time Environment Variables**
+   - _Problem:_ Because the Vite React app lives inside a `frontend/` subfolder and reads `VITE_API_URL` at build time, deploying without configuring the root directory or environment variable breaks API calls.
+   - _Fix:_ Set the Amplify monorepo **Root directory** to `frontend` and added `VITE_API_URL` (ending in `/get-definition`, without `?term=ec2`) via **Bulk input → Parse variables** prior to deployment.
