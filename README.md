@@ -1,9 +1,6 @@
 # ☁️ AWS Serverless Cloud Dictionary (AWS Console Edition)
 
-![AWS](https://shields.io)
-![React](https://shields.io)
-![Python](https://shields.io)
-![Cost](https://shields.io)
+**`AWS Serverless`** • **`React (Vite)`** • **`Python 3.12`** • **`AWS Free Tier ($0.00)`**
 
 A full-stack, 100% serverless cloud dictionary web application built step-by-step in the **AWS Management Console**—integrating **AWS Amplify**, **Amazon API Gateway**, **AWS Lambda (Python 3.12)**, **AWS IAM**, and **Amazon DynamoDB**—engineered to run completely within the **AWS Free Tier**.
 
